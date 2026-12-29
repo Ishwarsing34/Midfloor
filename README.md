@@ -33,6 +33,10 @@ One call button sits over a large lift floor dial, its needle stuck between 3 an
 |---|---|
 | The AI misses "do log andar hain" | The backend also reads every caller sentence, and alerts staff itself |
 | The AI says nobody is inside, but the caller said otherwise | Asha asks once more. Unless the caller clearly says no, staff are alerted |
+| The AI says nobody is inside, but the caller never said so | It does not count. Asha asks again, and a second unclear answer alerts staff |
+| A building name is misheard | Asha asks "Lotus Tower, right?" before saving it. In an emergency, staff see "Probably Lotus Tower" at once |
+| The AI makes up a building | A building that nobody on the call mentioned is never saved |
+| Staff join before Asha has all the details | She stays silent but keeps saving what the caller says |
 | Asha crashes | The backend notices after 8 seconds of silence. Alerts keep going |
 | The backend restarts | Timers are saved in the database. Overdue ones run at once |
 | Two staff accept together | One wins, and the other sees who |
@@ -94,16 +98,16 @@ If replies stall for many seconds, your network may have broken IPv6. Set `FORCE
 | Backend rules, access and the transcript check | `backend` | Once: `docker compose exec db createdb -U midfloor midfloor_test`. Then `uv run pytest` |
 | Asha's behaviour | `agent` | `uv run pytest` |
 | A full call through LiveKit, with free scripted AI | `agent` | Start `uv run python -m livekit.agents start tests/fake_worker.py`, then `uv run python tests/live_call.py`. Add `break` to kill Asha mid-call |
-| A spoken call with the real speech and AI services | `agent` | With everything running: `uv run python tests/real_call.py`. Add `fault` for a call where nobody is trapped, or `english` for one where Asha hangs up once it is solved |
+| A spoken call with the real speech and AI services | `agent` | With everything running: `uv run python tests/real_call.py`. Add `fault` for a call where nobody is trapped, `handover` for one where staff join early, or `english` for one where Asha hangs up once it is solved |
 | 20 scripted calls with a real model | `agent` | `uv run python ../evals/run.py project --at-once 1 --pause 8` for the models Asha uses now, backups included (or `gemini`, `groq`, `claude`, `openai` for one alone) |
 | Deepgram against Sarvam on 10 Hinglish sentences (needs both keys) | `agent` | `uv run python ../evals/voices.py speak`, or `listen` to transcribe your own recordings |
 | The same 20 calls, free | `agent` | `uv run python ../evals/run.py perfect`, or `careless` for an AI that always says nobody is inside |
 
 Every run except `perfect` updates the site's **Test results** page through `web/lib/results.json`. Rebuild the site to show it.
 
-With the `careless` brain, the backend alone still gets 11 of the 12 emergencies to staff. The twelfth caller never says anything recognisable.
+With the `careless` brain, the backend alone still gets all 12 emergencies to staff.
 
-**Live demo:** https://midfloor.vercel.app. `.github/workflows/keep-awake.yml` keeps the backend awake from about 7:30 am to 12:30 am in India. Each run visits it every ten minutes for five hours, because GitHub often starts scheduled jobs late or skips them. Outside those hours it sleeps after 15 quiet minutes, so the first visit can take about a minute. GitHub switches the job off after 60 days without a commit; turn it back on in the repository's Actions tab.
+**Live demo:** https://midfloor.vercel.app. `.github/workflows/keep-awake.yml` keeps the backend awake from about 7:30 am to 12:30 am in India. Each run visits it every ten minutes for five hours, because GitHub often starts scheduled jobs late or skips them. Outside those hours it sleeps after 15 quiet minutes, so the first visit can take about a minute. LiveKit's free plan also stops Asha when no call is running, so the backend wakes her when someone opens the page. GitHub switches the job off after 60 days without a commit; turn it back on in the repository's Actions tab.
 
 ## Put it online
 
