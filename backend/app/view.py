@@ -13,7 +13,7 @@ async def snapshot(session_id: UUID) -> dict:
             """SELECT t.id, t.call_id, t.role, t.text, t.created_at FROM call_turns t JOIN calls c ON c.id = t.call_id
                WHERE c.session_id = $1 ORDER BY t.spoken_at, t.id""", session_id)
         incidents = await c.fetch(
-            """SELECT i.id, i.kind, i.state, i.priority, i.alert_state, i.people, i.injured, i.fault, i.created_at, i.resolved_at,
+            """SELECT i.id, i.kind, i.state, i.priority, i.alert_state, i.people, i.injured, i.fault, i.maybe_place, i.created_at, i.resolved_at,
                  b.name AS building, b.area, l.label AS lift
                FROM incidents i LEFT JOIN lifts l ON l.id = i.lift_id LEFT JOIN buildings b ON b.id = l.building_id
                WHERE i.session_id = $1 AND i.state <> 'merged' ORDER BY i.priority, i.created_at DESC""", session_id)

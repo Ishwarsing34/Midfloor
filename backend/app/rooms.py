@@ -2,6 +2,8 @@
 import datetime
 import json
 import logging
+import time
+from uuid import uuid4
 
 from livekit import api
 
@@ -9,11 +11,13 @@ from .config import settings
 
 log = logging.getLogger("midfloor.rooms")
 AGENT_NAME = "asha"
+WAKE_EVERY_SECONDS = 240
 
 
 class Rooms:
     def __init__(self) -> None:
         self._api: api.LiveKitAPI | None = None
+        self._woken: float | None = None
 
     @property
     def lk(self) -> api.LiveKitAPI:
@@ -28,6 +32,21 @@ class Rooms:
     async def open(self, room: str, call_id: str) -> None:
         await self.lk.room.create_room(api.CreateRoomRequest(name=room, empty_timeout=60, departure_timeout=20, max_participants=5))
         await self.call_agent(room, call_id)
+
+    async def wake_agent(self) -> None:
+        """LiveKit's free plan stops Asha when no call is running, and starting her takes 10 to 20 seconds.
+        An empty job when a visitor opens the page gets that over with before they press Call."""
+        now = time.monotonic()
+        if not settings.livekit_url.startswith("wss://") or (self._woken is not None and now - self._woken < WAKE_EVERY_SECONDS):
+            return
+        self._woken = now
+        room = f"wake-{uuid4().hex[:8]}"
+        try:
+            await self.lk.room.create_room(api.CreateRoomRequest(name=room, empty_timeout=40, max_participants=1))
+            await self.lk.agent_dispatch.create_dispatch(
+                api.CreateAgentDispatchRequest(agent_name=AGENT_NAME, room=room, metadata=json.dumps({"wake": True})))
+        except Exception as e:  # a slow start is the worst that can follow
+            log.warning("could not wake Asha: %s", type(e).__name__)
 
     async def call_agent(self, room: str, call_id: str) -> None:
         await self.lk.agent_dispatch.create_dispatch(

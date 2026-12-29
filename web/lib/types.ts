@@ -9,6 +9,7 @@ export type Incident = {
   id: string; kind: "trapped" | "fault"; state: "active" | "resolved"; priority: number;
   alert_state: "none" | "alerting" | "accepted" | "unanswered"; people: number | null; injured: string | null;
   fault: string | null; created_at: string; building: string | null; area: string | null; lift: string | null;
+  maybe_place?: string | null;
 };
 export type Alert = {
   id: string; incident_id: string; status: "open" | "overdue" | "accepted" | "closed" | "lapsed";

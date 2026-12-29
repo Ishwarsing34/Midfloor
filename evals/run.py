@@ -46,7 +46,8 @@ def scripted(brain, case):
     want, done = case["expect"], set()
 
     def think(ctx):
-        last = ctx.items[-1]
+        # Asha adds a language reminder at the end, which is not part of the conversation.
+        last = next(i for i in reversed(ctx.items) if not (i.type == "message" and i.role == "system"))
         spoken = sum(1 for i in ctx.items if i.type == "message" and i.role == "user")
         if last.type == "function_call_output" and "ask_again" in last.output:
             done.discard("safety")

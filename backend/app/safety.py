@@ -68,6 +68,25 @@ def is_plain_no(text: str) -> bool:
     return bool(_PLAIN_NO.match(" ".join(re.sub(r"[.?!,;।]", " ", text.lower()).split())))
 
 
+_NO_FIRST = re.compile(r"^(?:(?:ji|haan|arre|are|जी|अरे|हाँ|हां) )*(?:nahi+n?|nai|no|nope|नहीं|नही)(?!\S)")
+_ALL_WELL = re.compile(
+    r"\b(?:sab|sabhi|everyone|everybody|all of (?:us|them)|we all|they all)\b.{0,25}\b(?:bah?ar|baahar|out|safe|fine|okay|ok|theek|thik)\b|"
+    r"(?:सब|सभी).{0,25}(?:बाहर|ठीक|सुरक्षित)|\b(?:nobody|no ?one|none)\b(?!(?: is| are)? (?:answer|com|help|pick|listen|hear))|"
+    r"(?:कोई|किसी) (?:भी )?(?:को )?(?:\S+ )?(?:नहीं|नही)|\b(?:koi|kisi) (?:bhi )?(?:ko )?(?:\w+ )?(?:nahi+n?|nai)\b"
+)
+_YES = re.compile(r"^(?:yes|yeah|yep|right|correct|that's right|haan|han|ha|ji|sahi|bilkul|हाँ|हां|जी|सही|बिल्कुल)(?!\S)")
+
+
+def says_nobody(text: str, question: str = "") -> bool:
+    """True when the caller's words can mean "nobody is inside". The AI's word alone is not enough
+    to call a lift empty. `question` is what Asha said just before: "yes" answers "nobody inside, right?"."""
+    words = " ".join(re.sub(r"[.?!,;।]", " ", text.lower().replace("’", "'")).split())
+    if scan(text) == "trapped":
+        return False
+    return scan(text) == "clear" or bool(_NO_FIRST.search(words) or _ALL_WELL.search(words)) or (
+        bool(_YES.search(words)) and scan(question) == "clear")
+
+
 def denies(text: str) -> bool:
     """True when the caller's own words say nobody is inside, or are just "no"."""
     verdict = scan(text)

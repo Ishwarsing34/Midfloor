@@ -119,12 +119,22 @@ STEPS = {
     "close": "Step: close. Tell the caller which technician has been asked to take the job. The technician has not agreed yet, so do not say they are coming. Then ask if there is anything else. If there is not, call end_call.",
 }
 
+# Asha is silent while a staff member talks to the caller, but still writes down what the caller says.
+NOTES = """You take notes on a lift emergency call for Midfloor. A staff member is talking to the caller now, and you cannot hear the staff member.
+Below is what was said, oldest first. If the caller gave the building, the lift, how many people are inside or any injury, call save_notes once with those facts.
+Use the latest answer when the caller corrected one. Write building names in English letters, as the caller said them. Leave out anything the caller did not say. If there is nothing to save, reply with the word none.
+
+Buildings and their lifts
+{buildings}"""
+
 NEXT = {
     "ask_again": "Ask once more, in different words, whether anyone is inside the lift right now. Then call the tool that fits the new answer.",
     "staff_alerted": "Staff have been alerted. Tell the caller so, unless you already did.",
     "staff_decides": "Staff were already alerted and only they can stand down. Thank the caller, and ask them to stay on the line and tell the staff member.",
     "ask_safety_first": "Not saved yet. First ask whether anyone is inside the lift.",
     "which_building": "The name was not clear enough. Ask which of the options it is.",
+    "not_mentioned": "Not saved: the caller has not named that building. Never guess one. Ask which building it is.",
+    "confirm_building": "Not saved yet: the name only sounds like this building. Ask the caller whether it is this building. If they agree, call set_location with exactly this name.",
     "building_not_found": "No such building. Ask for the name again.",
     "which_lift": "Ask which lift it is, using the options.",
     "need_location": "Ask for the building and the lift.",
@@ -136,6 +146,13 @@ NEXT = {
 }
 
 
+def _listing(buildings: list[dict]) -> str:
+    return "\n".join(f"- {b['name']}: lift {', '.join(b['lifts'])}" for b in buildings)
+
+
+def notes(buildings: list[dict]) -> str:
+    return NOTES.format(buildings=_listing(buildings))
+
+
 def instructions(step: str, buildings: list[dict]) -> str:
-    listing = "\n".join(f"- {b['name']}: lift {', '.join(b['lifts'])}" for b in buildings)
-    return BASE.format(buildings=listing) + "\n" + STEPS[step]
+    return BASE.format(buildings=_listing(buildings)) + "\n" + STEPS[step]

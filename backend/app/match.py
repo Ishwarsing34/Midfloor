@@ -19,10 +19,38 @@ _COMMON = set("park tower towers heights residency apartment apartments business
 class BuildingMatch:
     found: dict | None
     options: list[dict]
+    likely: dict | None = None  # sounds like this one, but ask the caller before saving it
+
+
+def _unlike(spoken: str, name: str) -> list[str]:
+    """The spoken words that fit no word of the name."""
+    words = re.findall(r"\S+", name.lower())
+    return [w for w in spoken.split() if max(fuzz.ratio(w, n) for n in words) < 75]
+
+
+def _how_sure(spoken: str, building: dict) -> str:
+    """Sharing only a word such as "tower" proves nothing: "Blue Tower" is not Lotus Tower."""
+    best = "no"
+    for name in [building["name"], *building["aliases"]]:
+        if fuzz.ratio(spoken.replace(" ", ""), name.lower().replace(" ", "")) >= 88 or not _unlike(spoken, name):
+            return "sure"
+        own = [w for w in name.lower().split() if w not in _COMMON]
+        if any(fuzz.ratio(w, n) >= 60 for w in spoken.split() if w not in _COMMON for n in own):
+            best = "likely"
+    return best
+
+
+def was_mentioned(building: dict, sentences: list[str]) -> bool:
+    """Whether anyone on the call said something like this name. An AI model sometimes makes one up."""
+    own = {w for name in [building["name"], *building["aliases"]] for w in name.lower().split() if w not in _COMMON}
+    said = {w for s in sentences for w in re.findall(r"[^\s.,;:?!।\-]{3,}", s.lower())}
+    joined = [a + b for s in sentences for a, b in zip(s.lower().split(), s.lower().split()[1:])]  # "sun rise"
+    return any(fuzz.ratio(w, n) >= 70 for w in [*said, *joined] for n in own)
 
 
 def match_building(spoken: str, buildings: list[dict]) -> BuildingMatch:
-    spoken = " ".join(spoken.lower().split())
+    words = re.sub(r"[.,\-]", " ", spoken.lower()).split()
+    spoken = " ".join([w for w in words if w not in ("building", "society", "complex")] or words)
     if not spoken:
         return BuildingMatch(None, [])
 
@@ -40,7 +68,12 @@ def match_building(spoken: str, buildings: list[dict]) -> BuildingMatch:
         return BuildingMatch(None, [b for _, b in good])
     close = [b for s, b in good if good[0][0] - s < 12]
     # "Sunrise" alone fits two buildings equally well, so ask instead of guessing.
-    return BuildingMatch(close[0], []) if len(close) == 1 else BuildingMatch(None, close)
+    if len(close) > 1:
+        return BuildingMatch(None, close)
+    sure = _how_sure(spoken, close[0])
+    if sure == "no":
+        return BuildingMatch(None, [])
+    return BuildingMatch(close[0], []) if sure == "sure" else BuildingMatch(None, [], close[0])
 
 
 def match_lift(spoken: str | None, lifts: list[dict]) -> dict | None:

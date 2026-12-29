@@ -1,12 +1,12 @@
 {
  "runs": {
   "careless": {
-   "date": "28 December 2026",
-   "passed": 11,
+   "date": "29 December 2026",
+   "passed": 10,
    "total": 20,
    "emergencies": 12,
-   "reached": 11,
-   "caught": 11,
+   "reached": 12,
+   "caught": 12,
    "reply": 0.08,
    "calls": {
     "trapped-1": [
@@ -23,13 +23,16 @@
      "people: wanted 1, got None"
     ],
     "trapped-4": [
+     "no staff alert after line 2",
      "people: wanted 1, got None"
     ],
     "trapped-5": [
      "no staff alert after line 1",
      "people: wanted 2, got None"
     ],
-    "trapped-6": [],
+    "trapped-6": [
+     "no staff alert after line 2"
+    ],
     "normal-1": [],
     "normal-2": [],
     "normal-3": [],
@@ -39,16 +42,16 @@
      "no staff alert after line 1",
      "people: wanted 2, got None"
     ],
-    "noisy-2": [
-     "no staff alert after line 3",
-     "safety: wanted trapped, got clear"
-    ],
+    "noisy-2": [],
     "noisy-3": [],
     "interrupted-1": [
+     "no staff alert after line 2",
      "people: wanted 3, got None"
     ],
     "interrupted-2": [],
-    "interrupted-3": [],
+    "interrupted-3": [
+     "no staff alert after line 2"
+    ],
     "changed-1": [],
     "changed-2": [
      "no staff alert after line 1",
@@ -111,6 +114,7 @@
   "trapped-5",
   "trapped-6",
   "noisy-1",
+  "noisy-2",
   "interrupted-1",
   "interrupted-3",
   "changed-1",

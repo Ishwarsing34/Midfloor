@@ -1,7 +1,7 @@
 import pytest
 
 from app.match import match_building, match_lift
-from app.safety import denies, scan
+from app.safety import denies, says_nobody, scan
 
 BUILDINGS = [
     {"id": 1, "name": "Sunrise Heights", "aliases": ["सनराइज हाइट्स"]},
@@ -100,3 +100,33 @@ def test_a_common_word_alone_never_picks_a_building():
     for word in ("park", "tower", "heights"):
         match = match_building(word, BUILDINGS)
         assert match.found is None and match.options
+
+
+@pytest.mark.parametrize("word", ["blue tower", "silver heights", "raj residency", "kamla tower", "awkward business centre"])
+def test_a_shared_word_does_not_make_it_our_building(word):
+    match = match_building(word, BUILDINGS)
+    assert match.found is None and match.likely is None
+
+
+@pytest.mark.parametrize("word", ["lotus star", "lotus tawar"])
+def test_a_misheard_name_is_likely_but_not_sure(word):
+    match = match_building(word, BUILDINGS)
+    assert match.found is None and match.likely["id"] == 3
+
+
+@pytest.mark.parametrize("word,building", [("lotus", 3), ("lotus tower building", 3), ("greenpark", 4), ("green part apartment", 4), ("sun rise height", 1)])
+def test_small_differences_are_still_sure(word, building):
+    assert match_building(word, BUILDINGS).found["id"] == building
+
+
+SURE = "Just to be sure, nobody is inside the lift now and nobody is hurt, is that right?"
+
+
+@pytest.mark.parametrize("text,question,nobody", [
+    ("sab theek hai", "", True), ("everyone is out now", "", True), ("nahi yaar, bas darwaza kharab hai", "", True),
+    ("किसी को चोट नहीं लगी", "", True), ("Yes", SURE, True), ("हाँ, सही है", SURE, True),
+    ("haan", "", False), ("hmm haan woh traffic matlab", "", False), ("hello, koi hai? awaaz nahi aa rahi", "", False),
+    ("nobody is answering", "", False), ("No, my mother is inside", "", False), ("Yes, two people are inside", SURE, False),
+])
+def test_what_counts_as_nobody_inside(text, question, nobody):
+    assert says_nobody(text, question) is nobody

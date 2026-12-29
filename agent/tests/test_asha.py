@@ -230,3 +230,31 @@ async def test_the_backend_is_told_when_the_caller_leaves():
     runner.on_person_left(N(identity="caller-1"))
     await asyncio.gather(*runner.asha._background)
     assert ("hangup", {"caller_left": True}) in runner.backend.sent
+
+
+async def _quiet(monkeypatch, script, *said, backend=None):
+    monkeypatch.setattr("asha.NOTE_WAIT_SECONDS", 0.05)
+    backend = backend or StubBackend(step="emergency")
+    asha = Asha(backend, {"buildings": BUILDINGS, "step": "emergency"})
+    async with AgentSession(llm=ScriptedLLM(script)) as session:
+        await session.start(asha)
+        asha.quiet = True
+        for text in said:
+            asha.remember("Caller", text)
+        await asyncio.sleep(0.4)
+        await asha.catch_up()
+        heard = [m.text_content for m in asha.chat_ctx.items if m.type == "message" and m.role == "user"]
+    return asha, backend, heard
+
+
+async def test_details_are_saved_while_staff_talk(monkeypatch):
+    script = [call("save_notes", building="Lotus star", lift="1", people=None)]
+    _, backend, heard = await _quiet(monkeypatch, script, "Lotus star", "lift number one")
+    assert backend.sent == [("notes", {"building": "Lotus star", "lift": "1"})]  # one note for both sentences
+    assert heard == ["Lotus star lift number one"]  # and she knows it when she is back
+
+
+async def test_a_failed_note_does_not_disturb_the_call(monkeypatch):
+    backend = StubBackend({"notes": ConnectionError()}, step="emergency")
+    asha, backend, _ = await _quiet(monkeypatch, [call("save_notes", people=2)], "do log", backend=backend)
+    assert backend.sent == [("notes", {"people": 2})]

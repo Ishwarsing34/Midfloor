@@ -90,7 +90,7 @@ async def demo(http, monkeypatch):
     async def nothing(*_):
         return None
 
-    for name in ("open", "close", "remove_agent"):
+    for name in ("open", "close", "remove_agent", "wake_agent"):
         monkeypatch.setattr(rooms, name, nothing)
     await db.pool.execute("TRUNCATE demo_sessions, daily_usage CASCADE")
     return Demo(http, (await http.post("/sessions")).json())

@@ -1,14 +1,29 @@
 """Asha: one agent whose instructions change with the step the backend reports."""
 import asyncio
+import json
 import logging
+from collections import deque
 
-from livekit.agents import Agent, StopResponse, function_tool
+from livekit.agents import Agent, StopResponse, function_tool, llm
 
 import prompts
 import speech
 from backend import Backend, Refused
 
 log = logging.getLogger("asha")
+NOTE_WAIT_SECONDS = 1.0
+
+
+@function_tool
+async def save_notes(building: str | None = None, lift: str | None = None, people: int | None = None, injured: str | None = None) -> None:
+    """Save facts the caller gave.
+
+    Args:
+        building: Building name, if the caller said it.
+        lift: Lift letter, number or "Service", if the caller said it.
+        people: How many people are inside, if the caller said so.
+        injured: Short English note on who is hurt and how, such as "one man, hand injured". Leave it out if nobody is hurt.
+    """
 
 
 def without_brackets(text: str, inside: int) -> tuple[str, int]:
@@ -38,6 +53,9 @@ class Asha(Agent):
         self.solved = False  # the caller plainly said that the problem is over
         self.leaving = False  # true once Asha is saying goodbye
         self.quiet = False  # true while a staff member is talking to the caller
+        self.said: deque[str] = deque(maxlen=12)  # the latest sentences of both, for the notes
+        self.missed: list[str] = []  # what the caller said while Asha was quiet
+        self._noting: asyncio.Task | None = None
         self._outbox: asyncio.Queue[tuple[str, dict]] = asyncio.Queue()
         self._background: set[asyncio.Task] = set()
         super().__init__(instructions=prompts.instructions(self.step, self.buildings))
@@ -104,6 +122,42 @@ class Asha(Agent):
                 return
             except ConnectionError:
                 continue
+
+    # --- Notes while a staff member talks ---
+
+    def remember(self, who: str, text: str) -> None:
+        self.said.append(f"{who}: {text}")
+        if who == "Caller" and self.quiet:
+            self.missed.append(text)
+            self.note_soon()
+
+    def note_soon(self) -> None:
+        """Wait for a short pause, so sentences that belong together are read together."""
+        if self._noting:
+            self._noting.cancel()
+        self._noting = asyncio.create_task(self._take_notes())
+
+    async def _take_notes(self) -> None:
+        await asyncio.sleep(NOTE_WAIT_SECONDS)
+        ctx = llm.ChatContext.empty()
+        ctx.add_message(role="system", content=prompts.notes(self.buildings))
+        ctx.add_message(role="user", content="\n".join(self.said))
+        try:
+            reply = await self.session.llm.chat(chat_ctx=ctx, tools=[save_notes]).collect()
+            for call in reply.tool_calls:
+                known = {k: v for k, v in json.loads(call.arguments or "{}").items() if v and k in ("building", "lift", "people", "injured")}
+                if known:
+                    await self.backend.post("notes", known)
+        except Exception as e:  # a person is on the call, so a missed note must not disturb it
+            log.warning("could not take a note: %s", type(e).__name__)
+
+    async def catch_up(self) -> None:
+        """Back on the line: put what the caller said meanwhile into the conversation, so she does not ask again."""
+        if self.missed:
+            ctx = self.chat_ctx.copy()
+            ctx.add_message(role="user", content=" ".join(self.missed))
+            self.missed = []
+            await self.update_chat_ctx(ctx)
 
     # --- Language and goodbye ---
 
@@ -232,7 +286,7 @@ class Asha(Agent):
         """Save which building and lift the call is about. Also use it for a corrected answer.
 
         Args:
-            building: Building name in English letters, as the caller said it.
+            building: Building name in English letters, exactly as it sounded, even if it is not quite a name on the list.
             lift: Lift letter, number or "Service", if the caller said it.
         """
         return await self.act("location", {"building": building, "lift": lift})

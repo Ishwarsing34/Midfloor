@@ -4,6 +4,7 @@ Needs the backend and `python -m livekit.agents start main.py` running. Uses a l
 
     python tests/real_call.py            someone is trapped
     python tests/real_call.py fault      nobody is trapped, and a technician is booked
+    python tests/real_call.py handover   staff join before the location is known, and Asha silently saves it
     python tests/real_call.py english    in English, and Asha hangs up once the caller says it is solved
 """
 import asyncio
@@ -26,6 +27,7 @@ from livekit.plugins import deepgram  # noqa: E402
 API = os.environ.get("BACKEND_URL", "http://127.0.0.1:8010")
 LINES = {
     "trapped": ["हाँ, लिफ्ट बंद हो गई है, दो लोग अंदर हैं", "Lotus Tower, lift number one", "दोनों ठीक हैं, किसी को चोट नहीं लगी"],
+    "handover": ["हाँ, लिफ्ट बंद हो गई है, दो लोग अंदर हैं", "Lotus Tower, lift number one", "एक आदमी के हाथ में चोट लगी है"],
     "english": ["Yes, one man is stuck inside the lift", "We are in Lotus Tower, lift number one", "He is fine, nobody is hurt", "Thank you, my problem is resolved now"],
     "fault": ["नहीं, अंदर कोई नहीं है. लिफ्ट का दरवाज़ा बंद नहीं हो रहा", "Shanti Niwas, lift number one", "हाँ, सही है", "हाँ, बिल्कुल सही है"],
 }
@@ -102,7 +104,8 @@ async def main(kind) -> int:
                 assert r.status == 200, (path, r.status, await r.text())
                 return await r.json()
 
-        me = (await call("POST", "/sessions"))["token"]
+        session = await call("POST", "/sessions")
+        me, staff_key, staff = session["token"], session["staff_token"], rtc.Room()
         show("calling")
         called = time.monotonic()
         ticket = await call("POST", "/calls", me)
@@ -112,10 +115,26 @@ async def main(kind) -> int:
         show(f"Asha finished her greeting, which began {caller.first_sound - called:.1f} s after the call" if caller.first_sound else "FAIL  Asha never spoke")
         delays = []
         for line, sound in zip(LINES[kind], sounds):
+            if kind == "handover" and delays:
+                if len(delays) == 1:
+                    [alert] = (await call("GET", "/state", me))["alerts"]
+                    await call("POST", f"/alerts/{alert['id']}/accept", staff_key)
+                    seat = await call("POST", f"/calls/{ticket['call_id']}/staff-token", staff_key)
+                    await staff.connect(seat["url"], seat["token"], rtc.RoomOptions(auto_subscribe=False))
+                    await call("POST", f"/calls/{ticket['call_id']}/staff-joined", staff_key)
+                    show("staff joined")
+                    await asyncio.sleep(8)  # Asha hands over
+                caller.done.clear()
+                caller.pending.extend(sound)
+                await caller.done.wait()
+                show(f"said to staff: {line}")
+                await asyncio.sleep(4)
+                delays.append(1.0)
+                continue
             delay = await caller.say(sound)
             show(f"said: {line}   reply after {delay:.1f} s" if delay else f"said: {line}   FAIL  no reply")
             delays.append(delay)
-        for _ in range(12 if kind == "english" else 2):
+        for _ in range(12 if kind == "english" else 5 if kind == "handover" else 2):
             await asyncio.sleep(1)
             state = await call("GET", "/state", me)
             if state["calls"][0]["state"] == "ended":
@@ -124,6 +143,7 @@ async def main(kind) -> int:
         show(f"pauses inside her speech: {caller.pauses}")
         await call("POST", f"/calls/{ticket['call_id']}/end", me)
         await caller.room.disconnect()
+        await staff.disconnect()
         for t in caller.tasks:
             t.cancel()
 
@@ -134,8 +154,10 @@ async def main(kind) -> int:
     for e in state["events"]:
         print("  ", e["type"], {k: v for k, v in e["details"].items() if v is not None})
     now, incident = state["calls"][0], next(iter(state["incidents"]), {})
-    want = {"trapped": ("trapped", "Lotus Tower"), "english": ("trapped", "Lotus Tower"), "fault": ("clear", "Shanti Niwas")}[kind]
+    want = {"trapped": ("trapped", "Lotus Tower"), "english": ("trapped", "Lotus Tower"), "handover": ("trapped", "Lotus Tower"), "fault": ("clear", "Shanti Niwas")}[kind]
     good = all(delays) and (now["safety"], incident.get("building")) == want and bool(state["offers"] if kind == "fault" else state["alerts"])
+    if kind == "handover":
+        good = good and bool(incident["injured"])
     if kind == "english":
         replies = "".join(t["text"] for t in state["turns"][1:] if t["role"] == "asha")
         good = good and now["end_reason"] == "solved" and not any("\u0900" <= c <= "\u097f" for c in replies)

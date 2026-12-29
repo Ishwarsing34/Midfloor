@@ -304,6 +304,8 @@ async def live(ws: WebSocket):
     if not who:
         await ws.close(4401)
         return
+    if who.role == "visitor":
+        hub.later(rooms.wake_agent())
     signal = hub.join(who.session_id)
 
     async def listen():
@@ -390,6 +392,13 @@ class Location(BaseModel):
     lift: str | None = Field(None, max_length=50)
 
 
+class Notes(BaseModel):
+    building: str | None = Field(None, max_length=200)
+    lift: str | None = Field(None, max_length=50)
+    people: int | None = Field(None, ge=1, le=100)
+    injured: str | None = Field(None, max_length=300)
+
+
 class Note(BaseModel):
     type: Literal["reply_delay", "visitor_key_failed", "backup_model", "caller_interrupted", "asha_quiet", "asha_back"]
     details: dict[str, float | str] = {}
@@ -439,6 +448,11 @@ async def fault(call_id: UUID, body: Fault, session_id: AgentSession):
 @app.post("/calls/{call_id}/location")
 async def location(call_id: UUID, body: Location, session_id: AgentSession):
     return await _act(session_id, call_id, lambda t: rules.set_location(t, call_id, body.building, body.lift))
+
+
+@app.post("/calls/{call_id}/notes")
+async def notes(call_id: UUID, body: Notes, session_id: AgentSession):
+    return await _act(session_id, call_id, lambda t: rules.take_notes(t, call_id, **body.model_dump()))
 
 
 @app.post("/calls/{call_id}/book")

@@ -153,6 +153,7 @@ class CallRunner:
     def on_heard(self, ev) -> None:
         if ev.is_final and ev.transcript.strip():
             self.asha.hear(ev.transcript)
+            self.asha.remember("Caller", ev.transcript[:1000])
             self.asha.record("turns", {"item_id": f"c{ev.created_at:.3f}", "role": "caller", "text": ev.transcript[:4000], "at": ev.created_at})
 
     def on_item(self, ev) -> None:
@@ -164,6 +165,7 @@ class CallRunner:
             return
         if item.role != "assistant" or not (text := item.text_content):
             return
+        self.asha.remember("Asha", text[:1000])
         self.asha.record("turns", {"item_id": item.id, "role": "asha", "text": text[:4000], "at": item.metrics.get("started_speaking_at") or item.created_at})
         if item.interrupted and not self.asha.quiet:
             self.asha.record("note", {"type": "caller_interrupted"})
@@ -215,6 +217,7 @@ class CallRunner:
         if person.identity.startswith("staff-") and not self.asha.quiet:
             self.asha.quiet = True
             self.stop_silence()
+            self.asha.note_soon()  # the last answer may not be saved yet
             self.asha.later(self.hand_over(person.name))
 
     async def hand_over(self, name: str) -> None:
@@ -237,6 +240,7 @@ class CallRunner:
         self.asha.quiet = False
         self.session.output.set_audio_enabled(True)
         self.asha.record("note", {"type": "asha_back"})
+        self.asha.later(self.asha.catch_up())
         self.session.say(self.asha.line("staff_left"))
 
     async def report_caller_left(self) -> None:
@@ -275,7 +279,11 @@ class CallRunner:
 
 @server.rtc_session(agent_name="asha")
 async def entrypoint(ctx: JobContext) -> None:
-    call_id = json.loads(ctx.job.metadata)["call_id"]
+    job = json.loads(ctx.job.metadata)
+    if job.get("wake"):  # sent when a visitor opens the page, so that this program is already running when they call
+        ctx.shutdown("awake")
+        return
+    call_id = job["call_id"]
     backend = Backend(os.environ.get("BACKEND_URL", "http://127.0.0.1:8010"), os.environ["AGENT_SERVICE_TOKEN"], call_id)
     await ctx.connect()
     try:

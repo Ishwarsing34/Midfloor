@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS calls (
 );
 CREATE INDEX IF NOT EXISTS calls_session ON calls (session_id);
 ALTER TABLE calls ADD COLUMN IF NOT EXISTS agent_job text;
+-- A place that is not certain or not complete yet, shown to staff until the lift is saved.
+ALTER TABLE incidents ADD COLUMN IF NOT EXISTS maybe_place text;
 
 CREATE TABLE IF NOT EXISTS call_turns (
   id bigserial PRIMARY KEY,

@@ -191,6 +191,7 @@ async def test_the_same_asha_can_ask_twice_but_a_second_one_is_refused(demo):
 async def test_normal_path_books_a_technician(demo):
     call = await demo.call()
     assert (await demo.agent(call, "fault", description="door noise"))["status"] == "ask_safety_first"
+    await demo.says(call, "nahi, andar koi nahi hai. Sunrise Heights se bol raha hoon")
     assert (await demo.agent(call, "clear"))["step"] == "fault"
     await demo.agent(call, "fault", description="door does not close")
     assert (await demo.agent(call, "book"))["status"] == "need_location"
@@ -213,6 +214,7 @@ async def test_normal_path_books_a_technician(demo):
 
 async def test_trapped_report_upgrades_an_existing_fault_on_the_same_lift(demo):
     one = await demo.call()
+    await demo.says(one, "nobody is inside, I am at Lotus Tower")
     await demo.agent(one, "clear")
     await demo.agent(one, "fault", description="noise")
     await demo.agent(one, "location", building="Lotus Tower", lift="2")
@@ -393,6 +395,8 @@ async def test_the_ai_alone_cannot_end_an_emergency_call(demo):
 async def test_solved_before_the_safety_answer_is_checked_first(demo):
     call = await demo.call()
     assert (await demo.agent(call, "finish", solved=True))["status"] == "ask_if_clear"
+    await demo.agent(call, "turns", item_id="a1", role="asha", text="Just to be sure, nobody is inside the lift now and nobody is hurt, is that right?")
+    await demo.says(call, "Yes, that's right")
     await demo.agent(call, "clear")
     assert (await demo.agent(call, "finish", solved=True))["status"] == "goodbye"
 
@@ -466,3 +470,85 @@ async def test_asha_can_report_that_the_caller_left(demo):
     from app.db import db
     row = await db.pool.fetchrow("SELECT state, end_reason, safety FROM calls WHERE id = $1::uuid", str(call))
     assert tuple(row) == ("ended", "caller_left", "trapped")
+
+
+async def test_the_ai_alone_cannot_call_a_lift_empty(demo):
+    call = await demo.call()
+    await demo.says(call, "hmm haan woh traffic matlab")
+    assert (await demo.agent(call, "clear"))["status"] == "ask_again"
+    await demo.says(call, "hello hello haan sun rahe ho")
+    assert (await demo.agent(call, "clear"))["status"] == "staff_alerted"
+
+
+async def _staff_on_call(demo):
+    call = await demo.call()
+    await demo.agent(call, "trapped", people=2)
+    alert = (await demo.state())["alerts"][0]["id"]
+    await demo.post(f"/alerts/{alert}/accept", staff=True)
+    await demo.post(f"/calls/{call}/staff-joined", staff=True)
+    return call
+
+
+async def test_notes_fill_in_the_incident_without_a_new_alert(demo):
+    call = await _staff_on_call(demo)
+    await demo.agent(call, "notes", building="Lotus Tower", lift="1", people=3, injured="hand")
+    s = await demo.state()
+    i = s["incidents"][0]
+    assert (i["building"], i["lift"], i["people"], i["injured"]) == ("Lotus Tower", "1", 3, "hand")
+    assert len(s["alerts"]) == 1 and len(s["incidents"]) == 1
+
+
+async def test_notes_never_reopen_an_incident_that_staff_closed(demo):
+    call = await _staff_on_call(demo)
+    await demo.post(f"/incidents/{(await demo.state())['incidents'][0]['id']}/resolve", staff=True)
+    await demo.agent(call, "notes", building="Lotus Tower", lift="1", people=1)
+    s = await demo.state()
+    assert len(s["incidents"]) == 1 and s["incidents"][0]["building"] is None and len(s["alerts"]) == 1
+
+
+async def test_an_unsure_building_is_asked_about_and_shown_to_staff(demo):
+    call = await demo.call()
+    await demo.agent(call, "trapped")
+    r = await demo.agent(call, "location", building="Lotus star", lift="1")
+    assert r["status"] == "confirm_building" and r["building"] == "Lotus Tower"
+    i = (await demo.state())["incidents"][0]
+    assert i["building"] is None and i["maybe_place"] == "Probably Lotus Tower, lift 1. Check with the caller."
+    assert (await demo.agent(call, "location", building="Lotus Tower", lift="1"))["status"] == "ok"
+    assert (await demo.state())["incidents"][0]["building"] == "Lotus Tower"
+
+
+async def test_staff_see_the_building_before_the_lift_is_known(demo):
+    call = await demo.call()
+    await demo.agent(call, "trapped")
+    assert (await demo.agent(call, "location", building="Lotus Tower"))["status"] == "which_lift"
+    assert (await demo.state())["incidents"][0]["maybe_place"] == "Lotus Tower, Powai. Lift not known yet."
+
+
+async def test_asha_is_woken_once_per_few_minutes(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.rooms import Rooms
+    asked = []
+
+    async def note(request):
+        asked.append(type(request).__name__)
+
+    r = Rooms()
+    r._api = SimpleNamespace(room=SimpleNamespace(create_room=note), agent_dispatch=SimpleNamespace(create_dispatch=note))
+    monkeypatch.setattr(settings, "livekit_url", "ws://127.0.0.1:7880")
+    await r.wake_agent()
+    assert not asked  # a local agent never sleeps
+    monkeypatch.setattr(settings, "livekit_url", "wss://example.livekit.cloud")
+    await r.wake_agent()
+    await r.wake_agent()
+    assert asked == ["CreateRoomRequest", "CreateAgentDispatchRequest"]
+
+
+async def test_a_building_nobody_mentioned_is_not_saved(demo):
+    call = await demo.call()
+    await demo.says(call, "do log andar hain, lift ka darwaza band hai")
+    await demo.agent(call, "trapped")
+    assert (await demo.agent(call, "location", building="Sunrise Heights", lift="A"))["status"] == "not_mentioned"
+    assert (await demo.state())["incidents"][0]["building"] is None
+    await demo.says(call, "सनराइज हाइट्स, lift A")
+    assert (await demo.agent(call, "location", building="Sunrise Heights", lift="A"))["status"] == "ok"

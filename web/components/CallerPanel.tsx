@@ -8,6 +8,9 @@ import type { Levels } from "./Dial";
 
 type Started = { call_id: string; url: string; token: string; limit_seconds: number };
 
+/** A recorded "please stay on the line", for when Asha needs more than a moment to join. */
+const HOLD_AFTER_MS = 2500;
+
 const isPerson = (p: { identity: string }) => p.identity.startsWith("staff-");
 
 function line(call: Call | undefined, speaking: boolean, staffOn: boolean, incident?: Incident) {
@@ -26,6 +29,7 @@ export function CallerPanel({ token, wait, call, incident, staffOn, skew, levels
 }) {
   const room = useRef<Room | null>(null);
   const speakers = useRef<HTMLDivElement>(null);
+  const stopHold = useRef<() => void>(() => {});
   const [phase, setPhase] = useState<"idle" | "connecting" | "on">("idle");
   const [speaking, setSpeaking] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -36,11 +40,12 @@ export function CallerPanel({ token, wait, call, incident, staffOn, skew, levels
 
   const cleanUp = useCallback(() => {
     room.current = null;
+    stopHold.current();
     levels.current = () => [0, 0];
     speakers.current?.replaceChildren();
     setPhase("idle"); setSpeaking(false); setMuted(false); setEnds(undefined);
   }, [levels]);
-  useEffect(() => () => { void room.current?.disconnect(); }, []);
+  useEffect(() => () => { stopHold.current(); void room.current?.disconnect(); }, []);
 
   const start = async () => {
     if (!token) return;
@@ -55,6 +60,7 @@ export function CallerPanel({ token, wait, call, incident, staffOn, skew, levels
       room.current = r;
       r.on(RoomEvent.TrackSubscribed, (track) => {
         if (track.kind !== Track.Kind.Audio) return;
+        stopHold.current();
         // Keep a fifth of a second in hand, so a busy computer does not chop her voice.
         (track as RemoteTrack).setPlayoutDelay(0.2);
         speakers.current?.append(track.attach());
@@ -62,6 +68,9 @@ export function CallerPanel({ token, wait, call, incident, staffOn, skew, levels
       r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
       r.on(RoomEvent.ActiveSpeakersChanged, (all) => setSpeaking(all.some((p) => !p.isLocal && !isPerson(p))));
       r.on(RoomEvent.Disconnected, cleanUp);
+      const hold = new Audio("/please-hold.mp3");
+      const timer = setTimeout(() => void hold.play().catch(() => {}), HOLD_AFTER_MS);
+      stopHold.current = () => { clearTimeout(timer); hold.pause(); };
       await r.connect(started.url, started.token);
       await r.startAudio();
       await r.localParticipant.setMicrophoneEnabled(true);

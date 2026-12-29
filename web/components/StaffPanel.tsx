@@ -117,7 +117,7 @@ function IncidentCard({ incident: i, state, skew, joined, sameDevice, replay, on
   return (
     <article className={i.kind}>
       <h3>{i.kind === "trapped" ? (i.people ? `${i.people} ${i.people === 1 ? "person" : "people"} trapped` : "Someone may be trapped") : i.fault ?? "Lift fault"}</h3>
-      <p className="where">{i.building ? `${i.building}, lift ${i.lift}. ${i.area}.` : call?.agent_state === "live" ? "Asha is asking for the location." : "Location not known yet."}</p>
+      <p className="where">{i.building ? `${i.building}, lift ${i.lift}. ${i.area}.` : i.maybe_place ? i.maybe_place : call?.agent_state === "live" ? "Asha is asking for the location." : "Location not known yet."}</p>
       {i.injured && <p><b>Injuries:</b> {i.injured}</p>}
       {call?.agent_state === "lost" && !accepted?.joined_at && <p className="lost">Asha has stopped. The caller is alone on the line.</p>}
       {i.alert_state === "unanswered" && <p className="lost">Nobody answered. The caller was told to ring 112.</p>}

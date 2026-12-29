@@ -3,8 +3,8 @@ from uuid import UUID, uuid4
 
 from .config import settings
 from .db import NotFound, Tx
-from .match import match_building, match_lift
-from .safety import denies, is_plain_no, scan
+from .match import match_building, match_lift, was_mentioned
+from .safety import denies, is_plain_no, says_nobody, scan
 
 _RANK = {"none": 0, "unanswered": 1, "alerting": 2, "accepted": 3}
 
@@ -204,6 +204,8 @@ async def confirm_nobody_inside(t: Tx, call_id: UUID) -> dict:
         return {"status": "staff_decides"}
     if call["safety"] == "clear" and call["flagged_turn"] is None:
         return {"status": "ok"}
+    if call["safety"] == "unknown" and call["flagged_turn"] is None and not await _caller_said_nobody(t, call_id):
+        return await report_unclear(t, call_id)
     if call["flagged_turn"] is not None:
         newer = await t.conn.fetch(
             "SELECT text FROM call_turns WHERE call_id = $1 AND role = 'caller' AND id > $2 ORDER BY id", call_id, call["flagged_turn"]
@@ -221,6 +223,18 @@ async def confirm_nobody_inside(t: Tx, call_id: UUID) -> dict:
     await t.unschedule(call_id, "safety_check", "safety_deadline")
     await t.event("nobody_inside", call=call_id)
     return {"status": "ok"}
+
+
+async def _caller_said_nobody(t: Tx, call_id: UUID) -> bool:
+    """Whether any of the caller's last three sentences backs up the AI's "nobody is inside"."""
+    turns = await t.conn.fetch("SELECT role, text FROM call_turns WHERE call_id = $1 ORDER BY spoken_at, id", call_id)
+    question, answers = "", []
+    for turn in turns:
+        if turn["role"] == "asha":
+            question = turn["text"]
+        else:
+            answers.append((turn["text"], question))
+    return any(says_nobody(text, asked) for text, asked in answers[-3:])
 
 
 async def report_unclear(t: Tx, call_id: UUID) -> dict:
@@ -286,6 +300,14 @@ async def set_location(t: Tx, call_id: UUID, building: str, lift: str | None) ->
     call = await get_call(t, call_id)
     buildings = [dict(r) for r in await t.conn.fetch("SELECT * FROM buildings ORDER BY id")]
     match = match_building(building, buildings)
+    turns = await t.conn.fetch("SELECT role, text FROM call_turns WHERE call_id = $1", call_id)
+    if (guess := match.found or match.likely) and any(r["role"] == "caller" for r in turns) and not was_mentioned(guess, [r["text"] for r in turns]):
+        await t.event("guess_refused", call=call_id, building=guess["name"])
+        return {"status": "not_mentioned"}
+    if match.likely:
+        name = match.likely["name"]
+        await _note_place(t, call, f"Probably {name}{f', lift {lift}' if lift else ''}. Check with the caller.")
+        return {"status": "confirm_building", "building": name}
     if not match.found:
         return {
             "status": "which_building" if match.options else "building_not_found",
@@ -294,6 +316,7 @@ async def set_location(t: Tx, call_id: UUID, building: str, lift: str | None) ->
     lifts = [dict(r) for r in await t.conn.fetch("SELECT * FROM lifts WHERE building_id = $1 ORDER BY id", match.found["id"])]
     chosen = match_lift(lift, lifts)
     if not chosen:
+        await _note_place(t, call, f"{match.found['name']}, {match.found['area']}. Lift not known yet.")
         return {"status": "which_lift", "building": match.found["name"], "options": [x["label"] for x in lifts]}
 
     kind = "trapped" if call["safety"] == "trapped" else "fault"
@@ -328,6 +351,31 @@ async def set_location(t: Tx, call_id: UUID, building: str, lift: str | None) ->
         await _alert_next(t, incident_id)
     await _send_technician(t, incident_id)
     return {"status": "ok", "already_reported": bool(existing), **place}
+
+
+async def _note_place(t: Tx, call, place: str) -> None:
+    """In an emergency, staff see a half-known place at once instead of nothing."""
+    if call["safety"] != "trapped" or not call["incident_id"]:
+        return
+    changed = await t.conn.fetchval(
+        "UPDATE incidents SET maybe_place = $2 WHERE id = $1 AND lift_id IS NULL AND maybe_place IS DISTINCT FROM $2 RETURNING id",
+        call["incident_id"], place)
+    if changed:
+        await t.event("location_unsure", call=call["id"], incident=changed, place=place)
+
+
+async def take_notes(t: Tx, call_id: UUID, building: str | None, lift: str | None, people: int | None, injured: str | None) -> dict:
+    """Details heard while a staff member talks to the caller. They fill in the open incident and
+    never start a new one, so nothing said here can ring staff who have just closed it."""
+    call = await get_call(t, call_id)
+    incident = await get_incident(t, call["incident_id"]) if call["incident_id"] else None
+    if not incident or incident["state"] != "active":
+        return {"status": "ok"}
+    if incident["kind"] == "trapped" and ((people and people != incident["people"]) or (injured and injured != incident["injured"])):
+        await t.conn.execute(
+            "UPDATE incidents SET people = coalesce($2, people), injured = coalesce($3, injured) WHERE id = $1", incident["id"], people, injured)
+        await t.event("note_taken", call=call_id, incident=incident["id"], people=people, injured=injured)
+    return await set_location(t, call_id, building, lift) if building else {"status": "ok"}
 
 
 async def _merge(t: Tx, source, target) -> UUID:
