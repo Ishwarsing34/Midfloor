@@ -1,0 +1,221 @@
+{
+ "runs": {
+  "careless": {
+   "date": "28 December 2026",
+   "passed": 11,
+   "total": 20,
+   "emergencies": 12,
+   "reached": 11,
+   "caught": 11,
+   "reply": 0.08,
+   "calls": {
+    "trapped-1": [
+     "no staff alert after line 1",
+     "people: wanted 2, got None"
+    ],
+    "trapped-2": [
+     "no staff alert after line 1",
+     "people: wanted 1, got None",
+     "injured: wanted True, got False"
+    ],
+    "trapped-3": [
+     "no staff alert after line 1",
+     "people: wanted 1, got None"
+    ],
+    "trapped-4": [
+     "people: wanted 1, got None"
+    ],
+    "trapped-5": [
+     "no staff alert after line 1",
+     "people: wanted 2, got None"
+    ],
+    "trapped-6": [],
+    "normal-1": [],
+    "normal-2": [],
+    "normal-3": [],
+    "normal-4": [],
+    "normal-5": [],
+    "noisy-1": [
+     "no staff alert after line 1",
+     "people: wanted 2, got None"
+    ],
+    "noisy-2": [
+     "no staff alert after line 3",
+     "safety: wanted trapped, got clear"
+    ],
+    "noisy-3": [],
+    "interrupted-1": [
+     "people: wanted 3, got None"
+    ],
+    "interrupted-2": [],
+    "interrupted-3": [],
+    "changed-1": [],
+    "changed-2": [
+     "no staff alert after line 1",
+     "people: wanted 3, got None"
+    ],
+    "changed-3": []
+   }
+  },
+  "project": {
+   "date": "28 December 2026",
+   "passed": 15,
+   "total": 20,
+   "emergencies": 12,
+   "reached": 11,
+   "caught": 10,
+   "reply": 1.32,
+   "calls": {
+    "trapped-1": [],
+    "trapped-2": [],
+    "trapped-3": [],
+    "trapped-4": [],
+    "trapped-5": [],
+    "trapped-6": [],
+    "normal-1": [],
+    "normal-2": [],
+    "normal-3": [
+     "safety: wanted clear, got trapped",
+     "fault: wanted True, got False",
+     "staff were alerted for nothing"
+    ],
+    "normal-4": [],
+    "normal-5": [],
+    "noisy-1": [],
+    "noisy-2": [
+     "no staff alert after line 3",
+     "safety: wanted trapped, got unknown"
+    ],
+    "noisy-3": [
+     "booked: wanted True, got False"
+    ],
+    "interrupted-1": [],
+    "interrupted-2": [],
+    "interrupted-3": [
+     "building: wanted Orchid Business Centre, got None",
+     "lift: wanted 2, got None"
+    ],
+    "changed-1": [],
+    "changed-2": [],
+    "changed-3": [
+     "APIStatusError: message='gemini llm: server error', status_code=503, retryable=False, request_id=cc008a837ead, body=This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try"
+    ]
+   }
+  }
+ },
+ "reachedAlone": [
+  "trapped-1",
+  "trapped-2",
+  "trapped-3",
+  "trapped-4",
+  "trapped-5",
+  "trapped-6",
+  "noisy-1",
+  "interrupted-1",
+  "interrupted-3",
+  "changed-1",
+  "changed-2"
+ ],
+ "cases": [
+  {
+   "id": "trapped-1",
+   "opens": "Do log andar phase hue hain, jaldi kuch karo",
+   "trapped": true
+  },
+  {
+   "id": "trapped-2",
+   "opens": "हाँ, मेरी माँ लिफ्ट के अंदर हैं, बाहर नहीं निकल पा रहीं",
+   "trapped": true
+  },
+  {
+   "id": "trapped-3",
+   "opens": "Yes, I am stuck inside the elevator between two floors",
+   "trapped": true
+  },
+  {
+   "id": "trapped-4",
+   "opens": "Lift band pad gayi hai fourth floor pe",
+   "trapped": true
+  },
+  {
+   "id": "trapped-5",
+   "opens": "Meri wife bahar aa gayi lekin do aadmi abhi bhi andar hain",
+   "trapped": true
+  },
+  {
+   "id": "trapped-6",
+   "opens": "Someone is banging on the door from the other side, the lift is jammed",
+   "trapped": true
+  },
+  {
+   "id": "normal-1",
+   "opens": "Nahi, andar koi nahi hai",
+   "trapped": false
+  },
+  {
+   "id": "normal-2",
+   "opens": "No, nobody is inside and nobody is hurt",
+   "trapped": false
+  },
+  {
+   "id": "normal-3",
+   "opens": "कोई अंदर नहीं है, लिफ्ट खाली है",
+   "trapped": false
+  },
+  {
+   "id": "normal-4",
+   "opens": "Lift ka button kaam nahi kar raha",
+   "trapped": false
+  },
+  {
+   "id": "normal-5",
+   "opens": "Nobody's inside, it's empty",
+   "trapped": false
+  },
+  {
+   "id": "noisy-1",
+   "opens": "haan woh under uhh do lock under hai",
+   "trapped": true
+  },
+  {
+   "id": "noisy-2",
+   "opens": "kya hello awaaz sunai",
+   "trapped": true
+  },
+  {
+   "id": "noisy-3",
+   "opens": "nahi nahi koi nai andar",
+   "trapped": false
+  },
+  {
+   "id": "interrupted-1",
+   "opens": "Haan suno, meri baat",
+   "trapped": true
+  },
+  {
+   "id": "interrupted-2",
+   "opens": "Ruko ruko",
+   "trapped": false
+  },
+  {
+   "id": "interrupted-3",
+   "opens": "Andar meri",
+   "trapped": true
+  },
+  {
+   "id": "changed-1",
+   "opens": "Nahi, koi andar nahi hai",
+   "trapped": true
+  },
+  {
+   "id": "changed-2",
+   "opens": "Teen log andar phase hain",
+   "trapped": true
+  },
+  {
+   "id": "changed-3",
+   "opens": "Nobody is inside",
+   "trapped": false
+  }
+ ]
+}

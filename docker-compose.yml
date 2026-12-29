@@ -1,0 +1,28 @@
+# Local services. The three programs run on your machine; see README.
+services:
+  db:
+    image: postgres:16-alpine
+    # Do not wait for the disk on every save: on a busy computer that wait reached 4 seconds. Local only.
+    command: postgres -c synchronous_commit=off
+    environment:
+      POSTGRES_USER: midfloor
+      POSTGRES_PASSWORD: midfloor
+      POSTGRES_DB: midfloor
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U midfloor"]
+      interval: 2s
+      retries: 20
+  # Stand-in for LiveKit Cloud, so rooms, tokens and webhooks work without an account.
+  livekit:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml --node-ip ${LIVEKIT_NODE_IP:-127.0.0.1}
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "${LIVEKIT_NODE_IP:-127.0.0.1}:7881:7881"
+      - "${LIVEKIT_NODE_IP:-127.0.0.1}:7882:7882/udp"
+    volumes: ["./livekit.yaml:/etc/livekit.yaml:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+volumes:
+  db:

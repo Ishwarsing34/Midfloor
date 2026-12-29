@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+*.log
+evals/results/perfect.md
+evals/results/careless.md
+next-env.d.ts
+*.tsbuildinfo
+evals/voices/
+evals/recordings/
+.claude/
