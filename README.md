@@ -103,7 +103,7 @@ Every run except `perfect` updates the site's **Test results** page through `web
 
 With the `careless` brain, the backend alone still gets 11 of the 12 emergencies to staff. The twelfth caller never says anything recognisable.
 
-**Live demo:** https://midfloor.vercel.app. `.github/workflows/keep-awake.yml` keeps the backend awake from about 7:30 am to 12:30 am in India. Outside those hours it sleeps after 15 quiet minutes, so the first visit can take about a minute. GitHub switches the job off after 60 days without a commit; turn it back on in the repository's Actions tab.
+**Live demo:** https://midfloor.vercel.app. `.github/workflows/keep-awake.yml` keeps the backend awake from about 7:30 am to 12:30 am in India. Each run visits it every ten minutes for five hours, because GitHub often starts scheduled jobs late or skips them. Outside those hours it sleeps after 15 quiet minutes, so the first visit can take about a minute. GitHub switches the job off after 60 days without a commit; turn it back on in the repository's Actions tab.
 
 ## Put it online
 
