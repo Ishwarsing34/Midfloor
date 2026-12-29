@@ -97,3 +97,8 @@ async def test_a_call_where_asha_failed_is_not_counted(demo, monkeypatch):
     await demo.fire("agent_watch")
     await demo.post(f"/calls/{call}/end")
     await demo.call()
+
+
+async def test_health_checks_let_the_database_sleep(monkeypatch):
+    monkeypatch.setattr(main.db, "pool", None)  # any query would now fail
+    assert await main.health() == {"ok": True}

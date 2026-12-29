@@ -93,7 +93,16 @@ export default function Home() {
               </section>
             ) : (
               <CallerPanel token={session?.token} wait={error || "Getting the line ready…"} call={call} incident={incident} staffOn={staffOn}
-                skew={skew} levels={mic} onWatch={replay.start} />
+                skew={skew} levels={mic} onWatch={replay.start}
+                invite={session && (
+                  <div className="invite">
+                    <p><b>Be the staff too.</b> Open this link on a second device and press Go on duty. It rings when someone is trapped.</p>
+                    <div className="buttons">
+                      <button className="soft" onClick={share}>{copied ? "Link copied" : "Copy staff link"}</button>
+                      <a href={`/staff#${session.staff_token}`} target="_blank" rel="noopener">Open in a new tab</a>
+                    </div>
+                  </div>
+                )} />
             )}
           </div>
           <div className="desk" hidden={!desk}>

@@ -113,7 +113,8 @@ async def use_quota(conn, bucket: str, limit: int) -> bool:
 
 @app.get("/health")
 async def health():
-    await db.pool.fetchval("SELECT 1")
+    """Never touches the database. The host and the keep-awake job call this all day, and a free
+    Neon database has a monthly limit on the hours it is awake."""
     return {"ok": True}
 
 
