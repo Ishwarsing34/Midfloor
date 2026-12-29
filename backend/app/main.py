@@ -455,11 +455,16 @@ async def finish(call_id: UUID, body: Finish, session_id: AgentSession):
     return await _act(session_id, call_id, lambda t: rules.may_end(t, call_id, body.solved))
 
 
+class HangUp(Finish):
+    caller_left: bool = False  # the caller closed the page; LiveKit's webhook says the same, and either is enough
+
+
 @app.post("/calls/{call_id}/hangup")
-async def hang_up(call_id: UUID, body: Finish, session_id: AgentSession):
+async def hang_up(call_id: UUID, body: HangUp, session_id: AgentSession):
     async with session_tx(session_id) as t:
         call = await rules.get_call(t, call_id)
-        ended = await rules.end_call(t, call_id, "solved" if body.solved else "asha_said_goodbye")
+        reason = "caller_left" if body.caller_left else "solved" if body.solved else "asha_said_goodbye"
+        ended = await rules.end_call(t, call_id, reason)
     if ended:
         hub.later(rooms.close(call["room"]))
     return {"ok": True}

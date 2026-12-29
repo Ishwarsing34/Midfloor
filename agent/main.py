@@ -225,6 +225,9 @@ class CallRunner:
             self.session.output.set_audio_enabled(False)
 
     def on_person_left(self, person: rtc.RemoteParticipant) -> None:
+        if person.identity == self.setup["caller"]:
+            self.asha.later(self.report_caller_left())
+            return
         if not person.identity.startswith("staff-"):
             return
         if any(p.identity.startswith("staff-") for p in self.ctx.room.remote_participants.values() if p.identity != person.identity):
@@ -235,6 +238,14 @@ class CallRunner:
         self.session.output.set_audio_enabled(True)
         self.asha.record("note", {"type": "asha_back"})
         self.session.say(self.asha.line("staff_left"))
+
+    async def report_caller_left(self) -> None:
+        """Without this, a closed page would keep a line busy whenever LiveKit's webhook is not set up."""
+        await self.asha.flush()  # the last words may be about someone trapped
+        try:
+            await self.backend.post("hangup", {"caller_left": True}, tries=5)
+        except (ConnectionError, Refused) as e:
+            log.error("could not report that the caller left: %s", e)
 
     # --- Failures ---
 

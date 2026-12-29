@@ -103,6 +103,8 @@ Every run except `perfect` updates the site's **Test results** page through `web
 
 With the `careless` brain, the backend alone still gets 11 of the 12 emergencies to staff. The twelfth caller never says anything recognisable.
 
+**Live demo:** https://midfloor.vercel.app. The backend sleeps after 15 quiet minutes, so the first visit can take about a minute.
+
 ## Put it online
 
 1. **Database:** create a PostgreSQL database, on Neon for example, and copy its URL.

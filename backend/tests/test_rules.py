@@ -457,3 +457,12 @@ async def test_after_the_backend_was_away_a_healthy_asha_is_not_taken_for_dead(d
     await timers.trust_agents_again()
     await demo.fire("agent_watch")
     assert not (await demo.agent(call, "heartbeat"))["stop"]
+
+
+async def test_asha_can_report_that_the_caller_left(demo):
+    call = await demo.call()
+    await demo.says(call, "do log andar phanse hain")
+    await demo.agent(call, "hangup", caller_left=True)
+    from app.db import db
+    row = await db.pool.fetchrow("SELECT state, end_reason, safety FROM calls WHERE id = $1::uuid", str(call))
+    assert tuple(row) == ("ended", "caller_left", "trapped")

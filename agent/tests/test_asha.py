@@ -219,3 +219,14 @@ async def test_when_the_voice_fails_for_good_the_process_leaves():
     CallRunner.on_close(runner, N(reason=CloseReason.ERROR, error="no voice"))
     await asyncio.sleep(0)
     assert left and beat.cancelled()
+
+
+async def test_the_backend_is_told_when_the_caller_leaves():
+    from types import SimpleNamespace as N
+    from main import CallRunner
+    runner = CallRunner.__new__(CallRunner)
+    runner.backend, runner.setup = StubBackend(), {"caller": "caller-1"}
+    runner.asha = Asha(runner.backend, {"buildings": [], "step": "safety"})
+    runner.on_person_left(N(identity="caller-1"))
+    await asyncio.gather(*runner.asha._background)
+    assert ("hangup", {"caller_left": True}) in runner.backend.sent
