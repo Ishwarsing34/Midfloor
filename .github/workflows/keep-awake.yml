@@ -1,0 +1,27 @@
+name: Keep the backend awake
+
+# Render's free plan puts the backend to sleep after 15 minutes without a visit.
+# This visits it from about 7:30 am to 12:30 am in India (hours below are in UTC).
+# Not all day: every free Render service in the account shares 750 hours a month,
+# and one service awake all day uses 744 of them.
+on:
+  schedule:
+    - cron: "3-59/10 2-18 * * *"
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/keep-awake.yml]
+
+permissions: {}
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      # GitHub often starts scheduled jobs late, so each one visits twice.
+      - name: Visit twice, five minutes apart
+        run: |
+          visit() { curl --fail --silent --show-error --max-time 90 --retry 3 --retry-all-errors https://midfloor-backend.onrender.com/health; echo; }
+          visit
+          sleep 300
+          visit
