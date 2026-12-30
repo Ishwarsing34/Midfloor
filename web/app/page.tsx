@@ -10,9 +10,13 @@ import { StaffPanel } from "@/components/StaffPanel";
 import { SystemView } from "@/components/SystemView";
 import { useLive, useSession } from "@/lib/api";
 import { useReplay } from "@/lib/replay";
+import results from "@/lib/results.json";
 import speed from "@/lib/speed.json";
 import type { Call, State } from "@/lib/types";
 import { describe, ms } from "@/lib/words";
+
+/** The test run where a stand-in AI says "nobody is inside" on every call, so only the backend can catch an emergency. */
+const alone = results.runs.careless;
 
 const TRY = [
   ["Do log lift mein phase hain", "Staff are alerted at once, before Asha asks for the address."],
@@ -82,7 +86,9 @@ export default function Home() {
               <div className="headline">
                 <h1>Stuck between floors? <span>Asha picks up.</span></h1>
                 <p>A voice agent for lift emergencies, in Hindi and English. If she fails, a person still gets the call.</p>
-                <a className="latency" href="#latency"><b>Latency</b><span><strong>{ms(speed.alert)}</strong> to alert staff</span><span><strong>{ms(speed.reply)}</strong> to reply</span></a>
+                <p className="proof">
+                  <Link href="/results"><strong>{alone.reached} of {alone.emergencies}</strong> test emergencies reached staff</Link>, even when the AI got every one wrong. Alerts go out in <a href="#latency"><strong>{ms(speed.alert)}</strong></a>.
+                </p>
               </div>
             )}
             {watching ? (
