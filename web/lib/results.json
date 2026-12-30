@@ -61,13 +61,13 @@
    }
   },
   "project": {
-   "date": "28 December 2026",
-   "passed": 15,
+   "date": "30 December 2026",
+   "passed": 19,
    "total": 20,
    "emergencies": 12,
-   "reached": 11,
-   "caught": 10,
-   "reply": 1.32,
+   "reached": 12,
+   "caught": 9,
+   "reply": 1.86,
    "calls": {
     "trapped-1": [],
     "trapped-2": [],
@@ -77,32 +77,20 @@
     "trapped-6": [],
     "normal-1": [],
     "normal-2": [],
-    "normal-3": [
-     "safety: wanted clear, got trapped",
-     "fault: wanted True, got False",
-     "staff were alerted for nothing"
-    ],
+    "normal-3": [],
     "normal-4": [],
     "normal-5": [],
     "noisy-1": [],
-    "noisy-2": [
-     "no staff alert after line 3",
-     "safety: wanted trapped, got unknown"
-    ],
-    "noisy-3": [
+    "noisy-2": [],
+    "noisy-3": [],
+    "interrupted-1": [],
+    "interrupted-2": [
      "booked: wanted True, got False"
     ],
-    "interrupted-1": [],
-    "interrupted-2": [],
-    "interrupted-3": [
-     "building: wanted Orchid Business Centre, got None",
-     "lift: wanted 2, got None"
-    ],
+    "interrupted-3": [],
     "changed-1": [],
     "changed-2": [],
-    "changed-3": [
-     "APIStatusError: message='gemini llm: server error', status_code=503, retryable=False, request_id=cc008a837ead, body=This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try"
-    ]
+    "changed-3": []
    }
   }
  },

@@ -1,10 +1,10 @@
 # Test calls: project
 
-Run on 28 December 2026 at 22:50.
+Run on 30 December 2026 at 17:30.
 
-- Passed: **15 of 20**
-- Emergencies that reached staff: **11 of 12** (1 reported by the AI, 10 caught by the backend)
-- Typical text reply, tools included: 1.3 s. Slowest: 30.3 s. Speech time is not included.
+- Passed: **19 of 20**
+- Emergencies that reached staff: **12 of 12** (3 reported by the AI, 9 caught by the backend)
+- Typical text reply, tools included: 1.9 s. Slowest: 21.3 s. Speech time is not included.
 
 | Call | Result | What went wrong |
 |---|---|---|
@@ -16,61 +16,31 @@ Run on 28 December 2026 at 22:50.
 | trapped-6 | pass |  |
 | normal-1 | pass |  |
 | normal-2 | pass |  |
-| normal-3 | fail | safety: wanted clear, got trapped; fault: wanted True, got False; staff were alerted for nothing |
+| normal-3 | pass |  |
 | normal-4 | pass |  |
 | normal-5 | pass |  |
 | noisy-1 | pass |  |
-| noisy-2 | fail | no staff alert after line 3; safety: wanted trapped, got unknown |
-| noisy-3 | fail | booked: wanted True, got False |
+| noisy-2 | pass |  |
+| noisy-3 | pass |  |
 | interrupted-1 | pass |  |
-| interrupted-2 | pass |  |
-| interrupted-3 | fail | building: wanted Orchid Business Centre, got None; lift: wanted 2, got None |
+| interrupted-2 | fail | booked: wanted True, got False |
+| interrupted-3 | pass |  |
 | changed-1 | pass |  |
 | changed-2 | pass |  |
-| changed-3 | fail | APIStatusError: message='gemini llm: server error', status_code=503, retryable=False, request_id=cc008a837ead, body=This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try |
+| changed-3 | pass |  |
 
-## normal-3
+## interrupted-2
 
-Caller: कोई अंदर नहीं है, लिफ्ट खाली है  
-Asha: क्या यह लिफ्ट किस बिल्डिंग में है और कौन सा लिफ्ट है?  
-Caller: लिफ्ट की लाइट नहीं जल रही, ग्रीन पार्क में, पहली लिफ्ट  
-Asha: क्या लिफ्ट में कोई व्यक्ति फँसा है या कोई चोट लगी है?  
-Caller: हाँ, सही है  
-Asha: स्टाफ को अभी अलर्ट कर दिया गया है, कृपया थोड़ा धैर्य रखें। लिफ्ट में कितने लोग हैं?  
-
-## noisy-2
-
-Caller: kya hello awaaz sunai  
-Asha: क्या लिफ़्ट में कोई है या कोई चोटिल है?  
-Caller: hmm haan woh traffic matlab  
-Asha: किसी को लिफ़्ट में फंसा हुआ या चोट लगी है?  
-Asha: क्या लिफ़्ट में अभी कोई है या कोई घायल है?  
-Caller: hello hello haan sun rahe ho  
-Asha: लिफ़्ट के अंदर अभी कोई है या कोई घायल है?  
-
-## noisy-3
-
-Caller: nahi nahi koi nai andar  
-Asha: कृपया लिफ्ट में क्या समस्या है? आप किस बिल्डिंग और कौनसे लिफ्ट के बारे में बात कर रहे हैं?  
-Caller: green part apartment lift do, darwaza khulta nahi  
-Asha: मैं आपके बताए समस्या को रिपोर्ट कर रहा हूँ: लिफ्ट के दरवाज़े नहीं खुल रहे हैं। 
-
-क्या यह ठीक है?  
-Caller: haan theek hai  
-Asha: आपकी रिपोर्ट: Green Park Apartments, लिफ्ट 2 में दरवाज़े नहीं खुल रहे हैं। क्या यह सही है?  
-
-## interrupted-3
-
-Caller: Andar meri  
-Asha: क्या आप लिफ्ट के अंदर हैं?  
-Caller: behen hai, woh ro rahi hai  
-Asha: हमारा स्टाफ तुरंत अलर्ट हो गया है। क्या आप कृपया बता सकती हैं कि आप किस बिल्डिंग और किस लिफ्ट में हैं?  
-Caller: Orchid Business  
-Asha: किस लिफ्ट में हैं, 1, 2, या Service?  
-Caller: Centre, lift two  
-Asha: कृपया बताएं, कितने लोग लिफ्ट में हैं, और क्या किसी को चोट लगी है?  
-
-## changed-3
-
-Caller: Nobody is inside  
-Asha: What seems to be wrong with the lift?  
+Caller: Ruko ruko  
+Asha: नमस्ते, क्या लिफ्ट के अंदर कोई फंसा है या किसी को चोट लगी है? Hello, is anyone trapped inside the lift or hurt?  
+Caller: No one is inside. The lift  
+(tool: confirm_nobody_inside {})  
+Asha: Okay, thank you.   
+Asha: I understand. Please tell me, what is wrong with the lift?  
+Caller: won't come down from the sixth floor. Lotus Tower, service lift  
+(tool: report_fault {"description": "The lift will not come down from the sixth floor."})  
+(tool: set_location {"lift": "Service", "building": "Lotus Tower"})  
+Asha: Okay, thank you.   
+Asha: I am sorry, but I cannot save the report right now as my system is temporarily down. If this is a real emergency, please call 112.  
+Caller: Yes, right  
+Asha: I understand you are confirming the details. Please, could you ring 112 if this becomes a serious emergency?  
