@@ -158,6 +158,18 @@ button.text { background: none; padding: 8px 4px; text-decoration: underline; te
 .sample .caller { justify-self: end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
 .sample .note { justify-self: center; margin: 0; max-width: none; padding: 4px 0; color: #8f2106; font-weight: 500; text-align: center; }
 
+.speed { margin: 0 var(--gutter) clamp(60px, 9vw, 140px); padding-top: clamp(28px, 4vw, 56px); border-top: 1px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: end; gap: 40px 7vw; }
+.speed-lead, .speed-reply { display: grid; gap: 22px; }
+.speed-lead h2 em { display: block; font-variant-numeric: tabular-nums; }
+.speed-lead p { max-width: 32em; font-size: 19px; color: var(--soft); text-wrap: pretty; }
+.speed-reply h3 { font-size: 24px; font-weight: 500; letter-spacing: -.015em; }
+.speed-bar { display: flex; gap: 3px; height: 26px; border-radius: 13px; overflow: hidden; }
+.speed-bar i { background: var(--c); }
+.speed-reply ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.speed-reply li { display: grid; align-content: start; gap: 2px; }
+.speed-reply li strong { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.speed-reply li strong::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; background: var(--c); }
+.speed-reply li span { font-size: 15px; line-height: 1.35; color: var(--soft); }
 .try { padding: 0 var(--gutter) clamp(60px, 9vw, 140px); display: grid; gap: 34px; }
 .try ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
 .try li { display: grid; align-content: start; gap: 12px; padding: 24px 24px 0 0; }
@@ -219,7 +231,7 @@ td:first-child { min-width: 260px; max-width: 34em; }
 @media (max-width: 860px) {
   .with-desk { grid-template: "talk" auto "dial" 210px "desk" auto / minmax(0, 1fr); min-height: 0; }
   .with-desk .talk { grid-area: talk; } .with-desk .dial { grid-area: dial; } .with-desk .desk { grid-area: desk; padding: 14px var(--gutter) 0; }
-  .once { grid-template-columns: minmax(0, 1fr); }
+  .once, .speed { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 680px) {
   .stage { grid-template-rows: auto minmax(200px, 1fr); }

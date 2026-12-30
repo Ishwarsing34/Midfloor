@@ -5,6 +5,7 @@ import { Bar, Ground } from "@/components/Bar";
 import { CallerPanel } from "@/components/CallerPanel";
 import { Dial, moodOf } from "@/components/Dial";
 import { Sample } from "@/components/Sample";
+import { Speed } from "@/components/Speed";
 import { StaffPanel } from "@/components/StaffPanel";
 import { SystemView } from "@/components/SystemView";
 import { useLive, useSession } from "@/lib/api";
@@ -120,6 +121,7 @@ export default function Home() {
           </div>
           <Sample />
         </section>
+        <Speed />
         <section className="try" aria-labelledby="try-title">
           <h2 id="try-title">Four calls worth trying</h2>
           <ul>{TRY.map(([say, then], i) => <li key={say}><h3>{i < 3 ? <q lang="hi-Latn">{say}</q> : say}</h3><p>{then}</p></li>)}</ul>
