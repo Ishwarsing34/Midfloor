@@ -48,6 +48,35 @@ def was_mentioned(building: dict, sentences: list[str]) -> bool:
     return any(fuzz.ratio(w, n) >= 70 for w in [*said, *joined] for n in own)
 
 
+# May follow a building's name without being part of it.
+_AFTER_NAME = set("""lift lifts elevator number no building society complex service a b in is at here and the it its please
+mein me main hai hain se ka ki ke ko par pe ji hoon hu hun wala wali yahan aur one two ek do
+लिफ्ट नंबर बिल्डिंग में मे है हैं से का की के को पर जी हूँ हूं वाली वाला यहाँ यहां और एक दो सर्विस""".split())
+
+
+def clearly_named(building: dict, buildings: list[dict], sentences: list[str]) -> bool:
+    """Whether the words really fit this name. For "Lotus star" an AI model may answer "Lotus Tower",
+    and that guess looks certain unless it is compared with what was said."""
+    names = [n.lower().split() for n in [building["name"], *building["aliases"]]]
+    others = {w for b in buildings if b["id"] != building["id"] for n in [b["name"], *b["aliases"]] for w in n.lower().split()}
+    spoken = [[p.split() for p in re.split(r"[.,;:?!।\-]+", s.lower()) if p.strip()] for s in sentences]
+    spoken = [parts for parts in spoken if parts]
+    # A caller who pauses may give half of the name in one turn and half in the next.
+    halves = [a[-1][-2:] + b[0][:2] for a, b in zip(spoken, spoken[1:])]
+    for part in [*(p for parts in spoken for p in parts), *halves]:
+        for name in names:
+            for size in {len(name) - 1, len(name), len(name) + 1} - {0}:
+                if any(fuzz.ratio("".join(part[i:i + size]), "".join(name)) >= 80 for i in range(len(part) - size + 1)):
+                    return True
+            # The first name alone, as in "Lotus, lift one", if no other building shares it.
+            for own in set(name) - _COMMON - others:
+                for i, word in enumerate(part):
+                    after = part[i + 1] if i + 1 < len(part) else None
+                    if fuzz.ratio(word, own) >= 80 and (after is None or after in _AFTER_NAME or after.isdigit()):
+                        return True
+    return False
+
+
 def match_building(spoken: str, buildings: list[dict]) -> BuildingMatch:
     words = re.sub(r"[.,\-]", " ", spoken.lower()).split()
     spoken = " ".join([w for w in words if w not in ("building", "society", "complex")] or words)

@@ -38,6 +38,7 @@ export function describe(e: Event): { text: string; tone: Tone } {
     case "caller_alone": return say("The caller is alone on the line. Alerting the next person.", "red");
     case "location_set": return say(`Location: ${d.building}, lift ${d.lift}`);
     case "guess_refused": return say(`The AI guessed ${d.building}, which nobody had said, so it was not saved`);
+    case "building_unsure": return say(`It only sounded like ${d.building}, so Asha asks before saving it`);
     case "location_unsure": return say(String(d.place));
     case "note_taken": return say(`Asha noted: ${[d.people && `${d.people} inside`, d.injured].filter(Boolean).join(", ")}`);
     case "reports_merged": return say("Same lift as an open incident, so the reports were merged");

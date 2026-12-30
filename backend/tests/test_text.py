@@ -1,13 +1,14 @@
 import pytest
 
-from app.match import match_building, match_lift
+from app.match import clearly_named, match_building, match_lift
 from app.safety import denies, says_nobody, scan
 
 BUILDINGS = [
     {"id": 1, "name": "Sunrise Heights", "aliases": ["सनराइज हाइट्स"]},
     {"id": 2, "name": "Sunrise Residency", "aliases": ["सनराइज रेजीडेंसी"]},
     {"id": 3, "name": "Lotus Tower", "aliases": ["लोटस टावर"]},
-    {"id": 4, "name": "Green Park Apartments", "aliases": ["Green Park"]},
+    {"id": 4, "name": "Green Park Apartments", "aliases": ["Green Park", "ग्रीन पार्क"]},
+    {"id": 6, "name": "Orchid Business Centre", "aliases": ["Orchid Center"]},
 ]
 
 
@@ -130,3 +131,28 @@ SURE = "Just to be sure, nobody is inside the lift now and nobody is hurt, is th
 ])
 def test_what_counts_as_nobody_inside(text, question, nobody):
     assert says_nobody(text, question) is nobody
+
+
+@pytest.mark.parametrize("said, building, clear", [
+    ("Lotus star lift number one.", 3, False),
+    ("Lotus Tower, lift number one", 3, True),
+    ("हां, Lotus Tower.", 3, True),
+    ("हम लोटस टावर में हैं", 3, True),
+    ("हम लोटस टॉवर में हैं", 3, True),
+    ("Lotus, lift one", 3, True),
+    ("main Lotus mein hoon", 3, True),
+    ("Sunrise Residency, lift A", 1, False),
+    ("Sunrise, lift A", 1, False),
+    ("sun rise heights lift B", 1, True),
+    ("ग्रीन पार्क, lift 2", 4, True),
+    ("Orchid mein, service lift", 6, True),
+    ("Orchid business center", 6, True),
+])
+def test_whether_the_words_fit_the_building(said, building, clear):
+    chosen = next(b for b in BUILDINGS if b["id"] == building)
+    assert clearly_named(chosen, BUILDINGS, [said]) is clear
+
+
+def test_a_name_split_over_two_turns_still_fits():
+    assert clearly_named(BUILDINGS[1], BUILDINGS, ["Sunrise", "Residency, Bandra wali, lift A"])
+    assert not clearly_named(BUILDINGS[0], BUILDINGS, ["Sunrise", "Residency, Bandra wali, lift A"])

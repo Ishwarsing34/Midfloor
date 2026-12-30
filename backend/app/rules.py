@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from .config import settings
 from .db import NotFound, Tx
-from .match import match_building, match_lift, was_mentioned
+from .match import clearly_named, match_building, match_lift, was_mentioned
 from .safety import denies, is_plain_no, says_nobody, scan
 
 _RANK = {"none": 0, "unanswered": 1, "alerting": 2, "accepted": 3}
@@ -300,12 +300,14 @@ async def set_location(t: Tx, call_id: UUID, building: str, lift: str | None) ->
     call = await get_call(t, call_id)
     buildings = [dict(r) for r in await t.conn.fetch("SELECT * FROM buildings ORDER BY id")]
     match = match_building(building, buildings)
-    turns = await t.conn.fetch("SELECT role, text FROM call_turns WHERE call_id = $1", call_id)
+    turns = await t.conn.fetch("SELECT role, text, created_at FROM call_turns WHERE call_id = $1 ORDER BY created_at, id", call_id)
     if (guess := match.found or match.likely) and any(r["role"] == "caller" for r in turns) and not was_mentioned(guess, [r["text"] for r in turns]):
         await t.event("guess_refused", call=call_id, building=guess["name"])
         return {"status": "not_mentioned"}
-    if match.likely:
-        name = match.likely["name"]
+    unsure = match.likely or (match.found if await _must_ask(t, call_id, match.found, buildings, turns) else None)
+    if unsure:
+        name = unsure["name"]
+        await t.event("building_unsure", call=call_id, building=name)
         await _note_place(t, call, f"Probably {name}{f', lift {lift}' if lift else ''}. Check with the caller.")
         return {"status": "confirm_building", "building": name}
     if not match.found:
@@ -351,6 +353,20 @@ async def set_location(t: Tx, call_id: UUID, building: str, lift: str | None) ->
         await _alert_next(t, incident_id)
     await _send_technician(t, incident_id)
     return {"status": "ok", "already_reported": bool(existing), **place}
+
+
+async def _must_ask(t: Tx, call_id: UUID, building: dict | None, buildings: list[dict], turns: list) -> bool:
+    """Whether the caller still has to confirm this building, because their words only came close to it."""
+    heard = [r["created_at"] for r in turns if r["role"] == "caller"]
+    if not building or not heard:
+        return False
+    # What Asha said counts only once the caller has answered it.
+    if clearly_named(building, buildings, [r["text"] for r in turns if r["role"] == "caller" or r["created_at"] < heard[-1]]):
+        return False
+    asked = await t.conn.fetchval(
+        "SELECT min(created_at) FROM incident_events WHERE call_id = $1 AND type = 'building_unsure' AND details->>'building' = $2",
+        call_id, building["name"])
+    return not (asked and asked < heard[-1])  # ask once, never in a loop
 
 
 async def _note_place(t: Tx, call, place: str) -> None:

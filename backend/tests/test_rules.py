@@ -552,3 +552,18 @@ async def test_a_building_nobody_mentioned_is_not_saved(demo):
     assert (await demo.state())["incidents"][0]["building"] is None
     await demo.says(call, "सनराइज हाइट्स, lift A")
     assert (await demo.agent(call, "location", building="Sunrise Heights", lift="A"))["status"] == "ok"
+
+
+async def test_the_model_cannot_tidy_a_misheard_building(demo):
+    """The caller said "Lotus star" and the AI model reported "Lotus Tower" as if it were certain."""
+    call = await demo.call()
+    await demo.says(call, "haan, do log andar hain")
+    await demo.agent(call, "trapped")
+    await demo.says(call, "Lotus star lift number one.")
+    for _ in range(2):  # trying again without a new answer changes nothing
+        assert (await demo.agent(call, "location", building="Lotus Tower", lift="1"))["status"] == "confirm_building"
+    i = (await demo.state())["incidents"][0]
+    assert i["building"] is None and i["maybe_place"] == "Probably Lotus Tower, lift 1. Check with the caller."
+    await demo.says(call, "haan, wahi")
+    assert (await demo.agent(call, "location", building="Lotus Tower", lift="1"))["status"] == "ok"
+    assert (await demo.state())["incidents"][0]["building"] == "Lotus Tower"
