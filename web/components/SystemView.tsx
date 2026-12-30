@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import type { Call, State } from "@/lib/types";
-import { describe, time } from "@/lib/words";
+import { describe, ms, time } from "@/lib/words";
 
 const STEPS = ["Safety check", "Details", "Alert or booking", "Person on the call", "Closed"];
 
@@ -45,12 +45,12 @@ export function Delays({ state, call }: { state: State; call: Call }) {
   const widest = Math.max(1.5, ...sorted);
   return (
     <div className="delays">
-      <p><strong>{median.toFixed(1)} s</strong> typical reply, against a goal of 1.5 s</p>
+      <p><strong>{ms(median * 1000)}</strong> typical reply, against a goal of 1,500 ms</p>
       <div className="key-row">{PARTS.map(([id, name]) => <span key={id} className={id}>{name}</span>)}</div>
       {replies.slice(-6).map((r, i) => (
         <div className="delay" key={i}>
-          <div>{PARTS.map(([id, name]) => r[id] ? <i key={id} className={id} title={`${name}: ${r[id].toFixed(2)} s`} style={{ width: `${(r[id] / widest) * 100}%` }} /> : null)}</div>
-          <span>{r.total.toFixed(1)} s</span>
+          <div>{PARTS.map(([id, name]) => r[id] ? <i key={id} className={id} title={`${name}: ${ms(r[id] * 1000)}`} style={{ width: `${(r[id] / widest) * 100}%` }} /> : null)}</div>
+          <span>{ms(r.total * 1000)}</span>
         </div>
       ))}
       <small>Measured in the voice agent. Network travel to your browser is not included.</small>

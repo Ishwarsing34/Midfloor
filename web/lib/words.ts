@@ -61,4 +61,7 @@ export function describe(e: Event): { text: string; tone: Tone } {
   }
 }
 
+/** 1810 becomes "1,810 ms". */
+export const ms = (n: number) => `${Math.round(n).toLocaleString("en-US")} ms`;
+
 export const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });

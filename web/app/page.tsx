@@ -12,7 +12,7 @@ import { useLive, useSession } from "@/lib/api";
 import { useReplay } from "@/lib/replay";
 import speed from "@/lib/speed.json";
 import type { Call, State } from "@/lib/types";
-import { describe } from "@/lib/words";
+import { describe, ms } from "@/lib/words";
 
 const TRY = [
   ["Do log lift mein phase hain", "Staff are alerted at once, before Asha asks for the address."],
@@ -82,7 +82,7 @@ export default function Home() {
               <div className="headline">
                 <h1>Stuck between floors? <span>Asha picks up.</span></h1>
                 <p>A voice agent for lift emergencies, in Hindi and English. If she fails, a person still gets the call.</p>
-                <a className="latency" href="#latency"><b>Latency</b><span><strong>{speed.alert.toFixed(1)} s</strong> to alert staff</span><span><strong>{speed.reply.toFixed(1)} s</strong> to reply</span></a>
+                <a className="latency" href="#latency"><b>Latency</b><span><strong>{ms(speed.alert)}</strong> to alert staff</span><span><strong>{ms(speed.reply)}</strong> to reply</span></a>
               </div>
             )}
             {watching ? (

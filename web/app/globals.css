@@ -240,6 +240,7 @@ td:first-child { min-width: 260px; max-width: 34em; }
 @media (max-width: 680px) {
   .stage { grid-template-rows: auto minmax(200px, 1fr); }
   .talk { gap: 22px; }
+  .latency b { flex-basis: 100%; }
   .staff-only > .staff { min-height: 32svh; }
   .how { display: grid; justify-items: start; gap: 2px; }
   .columns, .history, .try ul, .failures dl { grid-template-columns: minmax(0, 1fr); }

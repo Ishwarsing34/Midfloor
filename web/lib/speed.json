@@ -3,12 +3,24 @@
  "calls": 3,
  "replies": 10,
  "emergencies": 2,
- "alert": 0.7,
- "reply": 1.81,
- "heard": 2.4,
+ "alert": 700,
+ "reply": 1810,
+ "heard": 2400,
  "parts": [
-  { "id": "listening", "name": "Hearing that the caller has finished", "seconds": 0.83 },
-  { "id": "thinking", "name": "Thinking of the reply", "seconds": 0.67 },
-  { "id": "speaking", "name": "Starting her voice", "seconds": 0.18 }
+  {
+   "id": "listening",
+   "name": "Hearing that the caller has finished",
+   "ms": 830
+  },
+  {
+   "id": "thinking",
+   "name": "Thinking of the reply",
+   "ms": 670
+  },
+  {
+   "id": "speaking",
+   "name": "Starting her voice",
+   "ms": 180
+  }
  ]
 }
