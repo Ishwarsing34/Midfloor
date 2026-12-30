@@ -125,7 +125,7 @@ async def start_session(request: Request):
     session_id = uuid4()
     expires = dt.datetime.now(dt.UTC) + dt.timedelta(hours=settings.session_hours)
     async with db.pool.acquire() as conn:
-        if not await use_quota(conn, f"sessions:{ip}", settings.sessions_per_ip_per_day):
+        if not await use_quota(conn, f"sessions:{ip}", settings.sessions_per_network_per_day):
             raise HTTPException(429, "Too many demo sessions from this network today.")
         await conn.execute("INSERT INTO demo_sessions (id, ip_hash, expires_at) VALUES ($1,$2,$3)", session_id, ip, expires)
     return {

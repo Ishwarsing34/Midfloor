@@ -67,7 +67,7 @@ That command always uses the local LiveKit server, even if `.env` holds LiveKit 
 
 Open http://localhost:3010. To talk as staff, press **Copy staff link** and open it on a second device or in another browser.
 
-If you see "Too many demo sessions" while developing, raise `SESSIONS_PER_IP_PER_DAY` and `DAILY_CALL_CAP` in `.env`.
+If you see "Too many demo sessions" while developing, raise `SESSIONS_PER_NETWORK_PER_DAY` and `DAILY_CALL_CAP` in `.env`.
 
 LiveKit Cloud is for the live site. It reports who joined and left by calling your backend, and it cannot reach one on a home computer.
 

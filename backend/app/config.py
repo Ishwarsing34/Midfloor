@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     session_hours: int = 24
     free_calls_per_session: int = 3
     calls_per_session: int = 10
-    sessions_per_ip_per_day: int = 40
+    sessions_per_network_per_day: int = 40
     daily_call_cap: int = 40
     max_concurrent_calls: int = 4
     call_limit_seconds: int = 300
