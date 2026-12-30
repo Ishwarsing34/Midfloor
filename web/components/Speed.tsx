@@ -7,13 +7,13 @@ export function Speed() {
   const { parts, reply } = speed;
   const whole = parts.reduce((sum, p) => sum + p.seconds, 0);
   return (
-    <section className="speed" aria-labelledby="speed-title">
+    <section className="speed" id="latency" aria-labelledby="speed-title">
       <div className="speed-lead">
         <h2 id="speed-title">Staff are alerted in <em>{s(speed.alert)} seconds.</em></h2>
         <p>Counted from the moment the caller&apos;s words are turned into text, over {speed.emergencies} live test emergencies. The alert doesn&apos;t wait for Asha to finish speaking.</p>
       </div>
       <div className="speed-reply">
-        <h3>Asha starts answering in {s(reply)} s</h3>
+        <h3>Reply latency: {s(reply)} s</h3>
         <div className="speed-bar" aria-hidden="true">
           {parts.map((p) => <i key={p.id} className={p.id} style={{ width: `${(p.seconds / whole) * 100}%` }} />)}
         </div>

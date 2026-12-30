@@ -50,6 +50,10 @@ button.text { background: none; padding: 8px 4px; text-decoration: underline; te
 .headline h1 { max-width: 12em; }
 .headline h1 span { display: block; }
 .headline p { max-width: 35em; font-size: clamp(17px, 1.4vw, 20px); color: var(--soft); text-wrap: balance; }
+.headline .latency { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 20px; min-height: 32px; text-decoration: none; color: var(--soft); }
+.latency b { font-weight: 500; color: var(--ember); }
+.latency strong { font-size: 20px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.latency:hover span { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .said { max-width: 22em; font-size: clamp(27px, 3.3vw, 50px); line-height: 1.22; font-weight: 400; letter-spacing: -.015em; text-wrap: balance; animation: arrive .5s var(--ease); }
 .said.long { font-size: clamp(23px, 2.5vw, 38px); }
 .said b { display: block; margin-bottom: 8px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--soft); }
